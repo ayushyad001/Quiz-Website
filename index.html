@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz Website - 10 Rounds × 10 Questions</title>
+
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#111827;
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+      --border:rgba(255,255,255,.10);
+      --primary:#38bdf8;
+      --primary2:#0ea5e9;
+      --correct:#22c55e;
+      --wrong:#ef4444;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 20% 10%, #1e293b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+
+    .app{
+      width: min(820px, 92vw);
+      padding: 18px;
+    }
+
+    .topbar{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom: 14px;
+      flex-wrap:wrap;
+    }
+
+    .brand{
+      margin:0;
+      font-size: 26px;
+      letter-spacing: .4px;
+    }
+
+    .meta{
+      display:flex;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .pill{
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .card{
+      background: rgba(17,24,39,.82);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.35);
+      display:none;
+    }
+
+    .card.show{ display:block; }
+
+    .card h2{ margin: 0 0 8px; font-size: 22px; }
+    .card p{ margin: 6px 0 0; color: var(--muted); line-height:1.5; }
+
+    .options{
+      display:grid;
+      gap:12px;
+      margin-top: 16px;
+    }
+
+    .option{
+      width: 100%;
+      text-align:left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      cursor:pointer;
+      transition: transform .06s ease, border-color .2s ease, background .2s ease;
+    }
+
+    .option:hover{
+      transform: translateY(-1px);
+      border-color: rgba(56,189,248,.35);
+    }
+
+    .option:disabled{
+      cursor:not-allowed;
+      opacity:.95;
+      transform:none;
+    }
+
+    .option.correct{
+      background: rgba(34,197,94,.18);
+      border-color: rgba(34,197,94,.55);
+    }
+
+    .option.wrong{
+      background: rgba(239,68,68,.18);
+      border-color: rgba(239,68,68,.55);
+    }
+
+    .actions{
+      margin-top: 18px;
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor:pointer;
+      font-weight: 700;
+      transition: transform .06s ease, background .2s ease;
+    }
+
+    .btn:hover{ transform: translateY(-1px); }
+    .btn:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+
+    .btn.primary{
+      border-color: rgba(56,189,248,.40);
+      background: rgba(56,189,248,.14);
+    }
+    .btn.primary:hover{ background: rgba(56,189,248,.22); }
+
+    .btn.danger{
+      border-color: rgba(239,68,68,.40);
+      background: rgba(239,68,68,.10);
+    }
+
+    .footer{
+      margin-top: 12px;
+      text-align:center;
+      color: var(--muted);
+    }
+
+    .hint{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="topbar">
+      <h1 class="brand">Quiz Website</h1>
+      <div class="meta">
+        <span id="roundPill" class="pill">Round: 1 / 10</span>
+        <span id="qPill" class="pill">Question: 1 / 10</span>
+        <span id="scorePill" class="pill">Score: 0</span>
+      </div>
+    </header>
+
+    <!-- START SCREEN -->
+    <section id="startScreen" class="card show">
+      <h2>Welcome 👋</h2>
+      <p>
+        Is quiz me <b>10 rounds</b> hain, har round me <b>10 questions</b>.
+        Total <b>100 questions</b> pool se aayenge, isliye har round me naye questions milenge.
+      </p>
+      <div class="actions" style="justify-content:flex-end;">
+        <button id="startBtn" class="btn primary">Start Round 1</button>
+      </div>
+      <div class="hint">Tip: Answer select karne ke baad “Next” active hoga.</div>
+    </section>
+
+    <!-- QUIZ SCREEN -->
+    <section id="quizScreen" class="card">
+      <h2 id="questionText">Question text</h2>
+      <div id="optionsWrap" class="options"></div>
+
+      <div class="actions">
+        <button id="quitBtn" class="btn danger">Reset Quiz</button>
+        <button id="nextBtn" class="btn primary" disabled>Next</button>
+      </div>
+      <div class="hint" id="roundHint"></div>
+    </section>
+
+    <!-- ROUND RESULT -->
+    <section id="roundResultScreen" class="card">
+      <h2 id="roundResultTitle">Round Result</h2>
+      <p id="roundResultText"></p>
+
+      <div class="actions" style="justify-content:space-between;">
+        <button id="homeBtn" class="btn">Home</button>
+        <button id="nextRoundBtn" class="btn primary">Start Next Round</button>
+      </div>
+
+      <div class="hint" id="finalHint"></div>
+    </section>
+
+    <!-- FINAL RESULT -->
+    <section id="finalScreen" class="card">
+      <h2>Final Result 🎉</h2>
+      <p id="finalText"></p>
+
+      <div class="actions" style="justify-content:flex-end;">
+        <button id="restartAllBtn" class="btn primary">Play Again (New Shuffle)</button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <small>Made with HTML, CSS & JavaScript</small>
+    </footer>
+  </main>
+
+  <script>
+    // ============================================================
+    // 100 QUESTION POOL (10 rounds × 10 questions)
+    // answerIndex is 0-based
+    // ============================================================
+    const questionPool = [
+      // --- 1-20 Web/JS ---
+      {question:"Which language runs in a web browser?", options:["Java","C","Python","JavaScript"], answerIndex:3},
+      {question:"CSS stands for?", options:["Computer Style Sheets","Cascading Style Sheets","Color Style Sheets","Creative Style System"], answerIndex:1},
+      {question:"Largest heading tag in HTML?", options:["<h6>","<h1>","<head>","<p>"], answerIndex:1},
+      {question:"JavaScript is placed inside which tag?", options:["<js>","<javascript>","<script>","<code>"], answerIndex:2},
+      {question:"Correct JS variable declaration?", options:["variable x=10","v x=10","let x=10","int x=10"], answerIndex:2},
+      {question:"Which is NOT a programming language?", options:["Python","HTML","Java","C++"], answerIndex:1},
+      {question:"HTML is used for?", options:["Structure","Styling","Database","Server"], answerIndex:0},
+      {question:"CSS is used for?", options:["Logic","Styling","Hosting","Compression"], answerIndex:1},
+      {question:"JS is mainly used for?", options:["Interactivity","Only styling","Only headings","Only images"], answerIndex:0},
+      {question:"Single-line comment in JS?", options:["<!-- -->","//","**","##"], answerIndex:1},
+      {question:"DOM stands for?", options:["Document Object Model","Data Object Method","Digital Output Module","Desktop Object Mode"], answerIndex:0},
+      {question:"Select element by ID in JS?", options:["getElementById","getElementsByClass","queryAll","selectName"], answerIndex:0},
+      {question:"CSS selector for class is:", options:["#name",".name","@name","$name"], answerIndex:1},
+      {question:"CSS selector for id is:", options:["#id",".id","*id","%id"], answerIndex:0},
+      {question:"File extension of JavaScript:", options:[".java",".js",".css",".html"], answerIndex:1},
+      {question:"Which tag creates hyperlink?", options:["<a>","<link>","<href>","<url>"], answerIndex:0},
+      {question:"Which attribute opens link in new tab?", options:["newtab","target='_blank'","open='tab'","blank='true'"], answerIndex:1},
+      {question:"CSS property for text color:", options:["font-color","color","text-color","fgcolor"], answerIndex:1},
+      {question:"Correct CSS syntax:", options:["color = red;","color: red;","color -> red;","set color red;"], answerIndex:1},
+      {question:"Which HTML tag adds line break?", options:["<lb>","<break>","<br>","<hr>"], answerIndex:2},
+
+      // --- 21-40 Computer Basics ---
+      {question:"CPU stands for?", options:["Central Processing Unit","Computer Processing Unit","Central Performance Unit","Control Processing Unit"], answerIndex:0},
+      {question:"RAM is:", options:["Permanent memory","Temporary memory","Hard disk","Processor"], answerIndex:1},
+      {question:"1 KB equals:", options:["1000 bytes","1024 bytes","1024 bits","100 bytes"], answerIndex:1},
+      {question:"Which is an input device?", options:["Monitor","Printer","Keyboard","Speaker"], answerIndex:2},
+      {question:"Which is an output device?", options:["Mouse","Keyboard","Monitor","Scanner"], answerIndex:2},
+      {question:"Full form of OS:", options:["Open Software","Operating System","Optical System","Official Software"], answerIndex:1},
+      {question:"Which is system software?", options:["MS Word","Windows","Chrome","Facebook"], answerIndex:1},
+      {question:"Which is a browser?", options:["Windows","Android","Chrome","Linux"], answerIndex:2},
+      {question:"IP stands for:", options:["Internet Protocol","Internal Process","Input Power","International Program"], answerIndex:0},
+      {question:"Binary number system uses:", options:["0-9","0 and 1","1-8","A-F"], answerIndex:1},
+      {question:"Hexadecimal base is:", options:["2","8","10","16"], answerIndex:3},
+      {question:"URL full form:", options:["Uniform Resource Locator","Universal Reference Link","Unified Resource Link","Uniform Remote Link"], answerIndex:0},
+      {question:"LAN stands for:", options:["Local Area Network","Large Area Network","Long Area Network","Light Area Network"], answerIndex:0},
+      {question:"Which is NOT an OS?", options:["Linux","Windows","Oracle","Android"], answerIndex:2},
+      {question:"Which memory is non-volatile?", options:["RAM","Cache","ROM","Registers"], answerIndex:2},
+      {question:"Google Chrome is a:", options:["Compiler","Browser","OS","Antivirus"], answerIndex:1},
+      {question:"MS Excel is used for:", options:["Spreadsheets","Painting","Music","Games"], answerIndex:0},
+      {question:"Brain of computer:", options:["Monitor","CPU","Keyboard","RAM"], answerIndex:1},
+      {question:"SSD is faster than:", options:["RAM","HDD","CPU","GPU"], answerIndex:1},
+      {question:"Which is a search engine?", options:["Gmail","Google","WhatsApp","Instagram"], answerIndex:1},
+
+      // --- 41-60 GK / Science ---
+      {question:"Capital of India?", options:["Mumbai","Delhi","Kolkata","Chennai"], answerIndex:1},
+      {question:"Red Planet is:", options:["Earth","Mars","Jupiter","Venus"], answerIndex:1},
+      {question:"Water formula:", options:["H2O","CO2","O2","H2SO4"], answerIndex:0},
+      {question:"Fastest land animal:", options:["Tiger","Cheetah","Lion","Horse"], answerIndex:1},
+      {question:"Largest ocean:", options:["Indian","Atlantic","Pacific","Arctic"], answerIndex:2},
+      {question:"Square root of 64:", options:["6","7","8","9"], answerIndex:2},
+      {question:"Invented telephone:", options:["Newton","Einstein","Alexander Graham Bell","Edison"], answerIndex:2},
+      {question:"National animal of India:", options:["Lion","Tiger","Elephant","Peacock"], answerIndex:1},
+      {question:"Gas used in respiration:", options:["CO2","Oxygen","Nitrogen","Hydrogen"], answerIndex:1},
+      {question:"Sun rises in:", options:["North","South","East","West"], answerIndex:2},
+      {question:"Largest continent:", options:["Africa","Asia","Europe","Australia"], answerIndex:1},
+      {question:"Boiling point of water (°C):", options:["50","90","100","120"], answerIndex:2},
+      {question:"Smallest unit of life:", options:["Atom","Cell","Tissue","Organ"], answerIndex:1},
+      {question:"Vitamin from sunlight:", options:["A","B","C","D"], answerIndex:3},
+      {question:"Days in leap year:", options:["365","366","364","360"], answerIndex:1},
+      {question:"Largest mammal:", options:["Elephant","Blue Whale","Giraffe","Rhino"], answerIndex:1},
+      {question:"Speed of light approx:", options:["3×10^8 m/s","3×10^6 m/s","3×10^5 km/s","300 m/s"], answerIndex:0},
+      {question:"2 + 2 × 3 equals:", options:["12","8","10","6"], answerIndex:1},
+      {question:"Which is a prime number?", options:["9","15","17","21"], answerIndex:2},
+      {question:"Earth is the ____ planet from Sun.", options:["2nd","3rd","4th","5th"], answerIndex:1},
+
+      // --- 61-80 DBMS / Networking / CS ---
+      {question:"DBMS stands for:", options:["Data Base Management System","Data Basic Management System","Digital Base Management System","Data Bank Machine System"], answerIndex:0},
+      {question:"SQL is used for:", options:["Designing UI","Database queries","Gaming","Operating system"], answerIndex:1},
+      {question:"Primary key is:", options:["Duplicate value allowed","Unique & not null","Only null","Only string"], answerIndex:1},
+      {question:"Which is NOT a DB?", options:["MySQL","MongoDB","Oracle","Photoshop"], answerIndex:3},
+      {question:"TCP stands for:", options:["Transfer Control Protocol","Transmission Control Protocol","Transport Core Protocol","Transmission Core Program"], answerIndex:1},
+      {question:"HTTP stands for:", options:["HyperText Transfer Protocol","High Transfer Text Protocol","Hyper Transfer Test Program","Host Transfer Protocol"], answerIndex:0},
+      {question:"Port number of HTTP:", options:["21","25","80","443"], answerIndex:2},
+      {question:"Port number of HTTPS:", options:["110","143","443","53"], answerIndex:2},
+      {question:"DNS is used for:", options:["File storage","Name to IP","Video streaming","Printing"], answerIndex:1},
+      {question:"IPV4 address size:", options:["16-bit","32-bit","64-bit","128-bit"], answerIndex:1},
+      {question:"IPV6 address size:", options:["16-bit","32-bit","64-bit","128-bit"], answerIndex:3},
+      {question:"Which is a NoSQL DB?", options:["MySQL","PostgreSQL","MongoDB","SQLite"], answerIndex:2},
+      {question:"Normalization reduces:", options:["Redundancy","Speed","Security","Users"], answerIndex:0},
+      {question:"Which command creates table?", options:["MAKE","BUILD","CREATE","ADD"], answerIndex:2},
+      {question:"Which command removes table?", options:["DELETE TABLE","DROP TABLE","REMOVE TABLE","CLEAR TABLE"], answerIndex:1},
+      {question:"Router works at which layer (OSI)?", options:["Physical","Data Link","Network","Application"], answerIndex:2},
+      {question:"Switch works at which layer (OSI)?", options:["Physical","Data Link","Network","Transport"], answerIndex:1},
+      {question:"Which is a valid IP?", options:["999.1.1.1","192.168.1.1","300.300.1.1","abcd::zz"], answerIndex:1},
+      {question:"In SQL, SELECT is used to:", options:["Insert data","Update data","Fetch data","Delete data"], answerIndex:2},
+      {question:"A foreign key is used to:", options:["Make DB faster","Link tables","Store images","Encrypt rows"], answerIndex:1},
+
+      // --- 81-100 Aptitude / Misc ---
+      {question:"5! (factorial) =", options:["120","60","24","720"], answerIndex:0},
+      {question:"15% of 200 =", options:["15","20","30","40"], answerIndex:2},
+      {question:"If x=5, then 2x+3 =", options:["10","11","12","13"], answerIndex:1},
+      {question:"Next prime after 19:", options:["21","23","25","27"], answerIndex:1},
+      {question:"Mean of 2,4,6 =", options:["3","4","5","6"], answerIndex:1},
+      {question:"HTML list tag:", options:["<li>","<ul>","Both <ul> and <li>","<list>"], answerIndex:2},
+      {question:"CSS flexbox property to enable flex:", options:["display:flex","position:flex","flex:on","layout:flex"], answerIndex:0},
+      {question:"JS array method to add at end:", options:["push()","pop()","shift()","unshift()"], answerIndex:0},
+      {question:"Which is a loop in JS?", options:["repeat","for","loop","iterate"], answerIndex:1},
+      {question:"Which keyword defines constant in JS?", options:["const","let","var","constant"], answerIndex:0},
+      {question:"Cloud example:", options:["Google Drive","Pen Drive","Hard Disk","RAM"], answerIndex:0},
+      {question:"Which is an antivirus?", options:["Chrome","Windows","Avast","MS Paint"], answerIndex:2},
+      {question:"Ctrl + C is for:", options:["Paste","Copy","Cut","Save"], answerIndex:1},
+      {question:"Ctrl + V is for:", options:["Paste","Copy","Cut","Undo"], answerIndex:0},
+      {question:"Ctrl + X is for:", options:["Paste","Copy","Cut","Redo"], answerIndex:2},
+      {question:"Which is a programming paradigm?", options:["OOP","JPEG","MP3","HTML"], answerIndex:0},
+      {question:"OOP stands for:", options:["Object Oriented Programming","Open Object Program","Optimal Output Process","Only Object Protocol"], answerIndex:0},
+      {question:"Which is used to style web pages?", options:["HTML","CSS","SQL","C"], answerIndex:1},
+      {question:"Which tag is for image?", options:["<img>","<pic>","<image>","<src>"], answerIndex:0},
+      {question:"Which attribute specifies image path?", options:["href","src","link","url"], answerIndex:1},
+    ];
+
+    // ============================================================
+    // CONFIG
+    // ============================================================
+    const TOTAL_ROUNDS = 10;
+    const QUESTIONS_PER_ROUND = 10;
+
+    // ============================================================
+    // DOM
+    // ============================================================
+    const startScreen = document.getElementById("startScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const roundResultScreen = document.getElementById("roundResultScreen");
+    const finalScreen = document.getElementById("finalScreen");
+
+    const startBtn = document.getElementById("startBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const quitBtn = document.getElementById("quitBtn");
+    const homeBtn = document.getElementById("homeBtn");
+    const nextRoundBtn = document.getElementById("nextRoundBtn");
+    const restartAllBtn = document.getElementById("restartAllBtn");
+
+    const questionText = document.getElementById("questionText");
+    const optionsWrap = document.getElementById("optionsWrap");
+
+    const roundPill = document.getElementById("roundPill");
+    const qPill = document.getElementById("qPill");
+    const scorePill = document.getElementById("scorePill");
+
+    const roundResultTitle = document.getElementById("roundResultTitle");
+    const roundResultText = document.getElementById("roundResultText");
+    const finalText = document.getElementById("finalText");
+    const roundHint = document.getElementById("roundHint");
+    const finalHint = document.getElementById("finalHint");
+
+    // ============================================================
+    // STATE
+    // ============================================================
+    let remainingIndexes = [];      // indexes not used yet
+    let roundNumber = 1;
+    let roundQuestions = [];        // array of question indexes for this round
+    let currentQ = 0;               // 0..9
+    let score = 0;                 // overall score
+    let roundScore = 0;            // round score
+    let answered = false;
+
+    // ============================================================
+    // HELPERS
+    // ============================================================
+    function show(section){
+      startScreen.classList.remove("show");
+      quizScreen.classList.remove("show");
+      roundResultScreen.classList.remove("show");
+      finalScreen.classList.remove("show");
+      section.classList.add("show");
+    }
+
+    function shuffle(arr){
+      for(let i=arr.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [arr[i],arr[j]]=[arr[j],arr[i]];
+      }
+      return arr;
+    }
+
+    function updateTop(){
+      roundPill.textContent = `Round: ${roundNumber} / ${TOTAL_ROUNDS}`;
+      qPill.textContent = `Question: ${Math.min(currentQ+1, QUESTIONS_PER_ROUND)} / ${QUESTIONS_PER_ROUND}`;
+      scorePill.textContent = `Score: ${score}`;
+    }
+
+    function pickRoundQuestions(){
+      // ensure enough questions exist
+      if (remainingIndexes.length < QUESTIONS_PER_ROUND) {
+        // if pool small, refill (optional behavior). Here we refill by resetting.
+        remainingIndexes = shuffle([...Array(questionPool.length).keys()]);
+      }
+      // take first 10 from remaining
+      roundQuestions = remainingIndexes.splice(0, QUESTIONS_PER_ROUND);
+    }
+
+    function renderQuestion(){
+      answered = false;
+      nextBtn.disabled = true;
+      optionsWrap.innerHTML = "";
+
+      const qIndex = roundQuestions[currentQ];
+      const q = questionPool[qIndex];
+
+      questionText.textContent = q.question;
+
+      q.options.forEach((opt, i)=>{
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = opt;
+        btn.type = "button";
+        btn.addEventListener("click", ()=>selectAnswer(i));
+        optionsWrap.appendChild(btn);
+      });
+
+      roundHint.textContent = `Round ${roundNumber}: Answer the question to enable Next.`;
+      updateTop();
+    }
+
+    function lockOptions(){
+      optionsWrap.querySelectorAll(".option").forEach(b => b.disabled = true);
+    }
+
+    function selectAnswer(selectedIndex){
+      if(answered) return;
+      answered = true;
+
+      const qIndex = roundQuestions[currentQ];
+      const q = questionPool[qIndex];
+      const correctIndex = q.answerIndex;
+
+      const buttons = optionsWrap.querySelectorAll(".option");
+      lockOptions();
+
+      // mark correct
+      buttons[correctIndex].classList.add("correct");
+      if(selectedIndex !== correctIndex){
+        buttons[selectedIndex].classList.add("wrong");
+      } else {
+        score++;
+        roundScore++;
+      }
+
+      nextBtn.disabled = false;
+      updateTop();
+    }
+
+    function endRound(){
+      show(roundResultScreen);
+
+      roundResultTitle.textContent = `Round ${roundNumber} Completed ✅`;
+      roundResultText.textContent = `Round Score: ${roundScore} / ${QUESTIONS_PER_ROUND}\nOverall Score: ${score} / ${roundNumber*QUESTIONS_PER_ROUND}`;
+
+      if(roundNumber < TOTAL_ROUNDS){
+        nextRoundBtn.style.display = "inline-block";
+        finalHint.textContent = `Next: Round ${roundNumber+1} will also show new 10 questions.`;
+      } else {
+        nextRoundBtn.style.display = "none";
+        finalHint.textContent = `All 10 rounds completed. Final score is ready.`;
+      }
+    }
+
+    function endQuiz(){
+      show(finalScreen);
+      finalText.textContent = `Final Score: ${score} / ${TOTAL_ROUNDS * QUESTIONS_PER_ROUND}`;
+    }
+
+    // ============================================================
+    // FLOW
+    // ============================================================
+    function initNewGame(){
+      if (questionPool.length < TOTAL_ROUNDS * QUESTIONS_PER_ROUND) {
+        // Not blocking; just info in console.
+        console.warn("Pool is smaller than 100. Some questions may repeat across rounds.");
+      }
+
+      remainingIndexes = shuffle([...Array(questionPool.length).keys()]);
+      roundNumber = 1;
+      score = 0;
+
+      startBtn.textContent = "Start Round 1";
+      updateTop();
+      show(startScreen);
+    }
+
+    function startRound(){
+      roundScore = 0;
+      currentQ = 0;
+      pickRoundQuestions();
+      show(quizScreen);
+      renderQuestion();
+    }
+
+    function next(){
+      if(!answered) return;
+
+      currentQ++;
+      if(currentQ < QUESTIONS_PER_ROUND){
+        renderQuestion();
+      } else {
+        // round ended
+        endRound();
+      }
+    }
+
+    function nextRound(){
+      roundNumber++;
+      if(roundNumber <= TOTAL_ROUNDS){
+        startRound();
+      } else {
+        endQuiz();
+      }
+    }
+
+    function goHome(){
+      show(startScreen);
+      startBtn.textContent = `Start Round ${roundNumber}`;
+      // show correct state in pills
+      updateTop();
+    }
+
+    function resetAll(){
+      initNewGame();
+    }
+
+    // ============================================================
+    // EVENTS
+    // ============================================================
+    startBtn.addEventListener("click", startRound);
+    nextBtn.addEventListener("click", next);
+    nextRoundBtn.addEventListener("click", () => {
+      if(roundNumber < TOTAL_ROUNDS) nextRound();
+      else endQuiz();
+    });
+    homeBtn.addEventListener("click", goHome);
+    quitBtn.addEventListener("click", resetAll);
+    restartAllBtn.addEventListener("click", resetAll);
+
+    // INIT
+    initNewGame();
+  </script>
+</body>
+</html>
